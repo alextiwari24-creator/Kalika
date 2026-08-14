@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Website Builder - Gmail Login</title>
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --panel-bg: #111827;
+            --card-bg: #1f2937;
+            --border: #374151;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --text-light: #f9fafb;
+            --text-muted: #9ca3af;
+            --accent-green: #10b981;
+            --accent-amber: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+        }
+
+        /* ----------------------------------
+           Gmail Login Modal / Screen
+           ---------------------------------- */
+        .auth-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(9, 13, 22, 0.95);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .auth-card {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .auth-card h2 {
+            font-size: 1.6rem;
+            font-weight: 800;
+        }
+
+        .auth-card p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .auth-error {
+            color: #f87171;
+            font-size: 0.8rem;
+            display: none;
+            text-align: left;
+        }
+
+        .auth-form {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .auth-form input {
+            width: 100%;
+        }
+
+        .btn-auth-submit {
+            background: linear-gradient(135deg, var(--primary), #1d4ed8);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-auth-submit:hover {
+            opacity: 0.95;
+        }
+
+        /* ----------------------------------
+           App Layout Structure
+           ---------------------------------- */
+        .app-container {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* Left Sidebar Panel */
+        .sidebar {
+            width: 420px;
+            min-width: 380px;
+            background-color: var(--panel-bg);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        /* Sidebar Header with Top-Left + Button */
+        .sidebar-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Top Left "+" Create New Website Button */
+        .btn-create-new {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            font-size: 1.5rem;
+            font-weight: 400;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-create-new:hover {
+            background-color: var(--primary-hover);
+            transform: scale(1.05);
+        }
+
+        /* AI Prompt Chat & Config Area */
+        .chat-container {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow-y: auto;
+        }
+
+        .chat-bubble {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .chat-bubble.ai {
+            border-left: 3px solid var(--primary);
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, textarea, select {
+            background-color: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            border-color: var(--primary);
+        }
+
+        /* Domain Input Group */
+        .domain-input-group {
+            display: flex;
+            align-items: center;
+            background-color: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .domain-input-group input {
+            border: none;
+            flex: 1;
+            background: transparent;
+        }
+
+        .domain-input-group select {
+            border: none;
+            background-color: var(--card-bg);
+            border-left: 1px solid var(--border);
+            border-radius: 0;
+            cursor: pointer;
+            font-weight: 600;
+            color: #38bdf8;
+        }
+
+        .domain-status {
+            font-size: 0.8rem;
+            padding: 6px 10px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 600;
+        }
+
+        .domain-status.available {
+            background-color: rgba(16, 185, 129, 0.1);
+            color: var(--accent-green);
+            border: 1px solid var(--accent-green);
+        }
+
+        .domain-status.taken {
+            background-color: rgba(245, 158, 11, 0.1);
+            color: var(--accent-amber);
+            border: 1px solid var(--accent-amber);
+        }
+
+        .btn-generate {
+            background: linear-gradient(135deg, var(--primary), #1d4ed8);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-generate:hover {
+            opacity: 0.95;
+            transform: translateY(-1px);
+        }
+
+        /* Main Dashboard Canvas View */
+        .dashboard-view {
+            flex: 1;
+            background-color: var(--bg-dark);
+            padding: 32px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 16px;
+        }
+
+        .dashboard-header h2 {
+            font-size: 1.5rem;
+            font-weight: 800;
+        }
+
+        .user-profile-badge {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background-color: var(--panel-bg);
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .user-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        /* Grid of User's Web Projects */
+        .sites-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .site-card {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+        }
+
+        .site-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .site-card.active {
+            border: 2px solid var(--primary);
+        }
+
+        .site-preview-thumbnail {
+            height: 150px;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .site-preview-thumbnail h4 {
+            font-size: 1.1rem;
+            margin-bottom: 6px;
+            color: #fff;
+        }
+
+        .site-preview-thumbnail p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            line-clamp: 2;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .site-card-body {
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .site-domain-badge {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #38bdf8;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .site-status-pill {
+            font-size: 0.7rem;
+            font-weight: 700;
+            background-color: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+            padding: 4px 8px;
+            border-radius: 12px;
+        }
+
+        /* Overlay loader during AI site generation */
+        .loading-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(9, 13, 22, 0.85);
+            backdrop-filter: blur(6px);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+            z-index: 20;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* ----------------------------------
+           AI Prompt Box with Attachment "+" Button
+           ---------------------------------- */
+        .prompt-box-wrapper {
+            position: relative;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background-color: var(--bg-dark);
+            transition: border-color 0.2s ease;
+        }
+
+        .prompt-box-wrapper:focus-within {
+            border-color: var(--primary);
+        }
+
+        .prompt-box-wrapper textarea {
+            border: none;
+            width: 100%;
+            resize: vertical;
+            padding-bottom: 44px; /* room for the attach button row */
+        }
+
+        .prompt-box-wrapper textarea:focus {
+            border-color: transparent;
+        }
+
+        .prompt-toolbar {
+            position: absolute;
+            left: 8px;
+            bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-attach {
+            background-color: var(--card-bg);
+            color: var(--text-light);
+            border: 1px solid var(--border);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            font-size: 1.1rem;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-attach:hover {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            transform: scale(1.06);
+        }
+
+        /* Popover menu for choosing Upload File / Upload Photo */
+        .attach-menu {
+            position: absolute;
+            bottom: 40px;
+            left: 0;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+            padding: 6px;
+            display: none;
+            flex-direction: column;
+            min-width: 190px;
+            z-index: 30;
+        }
+
+        .attach-menu.open {
+            display: flex;
+        }
+
+        .attach-menu button {
+            background: transparent;
+            border: none;
+            color: var(--text-light);
+            text-align: left;
+            padding: 9px 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.15s ease;
+        }
+
+        .attach-menu button:hover {
+            background-color: rgba(59, 130, 246, 0.15);
+        }
+
+        /* Chips showing attached files/photos */
+        .attachments-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .attachment-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 5px 10px 5px 6px;
+            font-size: 0.75rem;
+            max-width: 220px;
+        }
+
+        .attachment-chip img.thumb {
+            width: 20px;
+            height: 20px;
+            object-fit: cover;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .attachment-chip .file-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            background-color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            flex-shrink: 0;
+        }
+
+        .attachment-chip span.name {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .attachment-chip button.remove {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.9rem;
+            line-height: 1;
+            padding: 0 2px;
+        }
+
+        .attachment-chip button.remove:hover {
+            color: #f87171;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. LOGIN OVERLAY SCREEN (Gmail address only) -->
+    <div class="auth-overlay" id="authModal">
+        <div class="auth-card">
+            <div style="font-size: 2.5rem;">⚡</div>
+            <h2 id="authHeading">Welcome Back</h2>
+            <p id="authSubtext">Sign in with your Gmail address to manage your AI websites, domains, and custom settings.</p>
+
+            <form class="auth-form" id="authForm" onsubmit="return handleAuthSubmit(event)">
+                <input type="email" id="authEmail" placeholder="you@gmail.com" autocomplete="email" required>
+                <p class="auth-error" id="authError"></p>
+                <button type="submit" class="btn-auth-submit" id="authSubmitBtn">Continue with Gmail</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. MAIN APP INTERFACE -->
+    <div class="app-container">
+
+        <!-- Left Sidebar: Top-Left "+" Button & AI Chat Assistant -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <!-- Top-Left "+" Button -->
+                <button class="btn-create-new" onclick="createNewWebsite()" title="Create New Website">
+                    +
+                </button>
+                <div class="brand-title">
+                    ⚡ AI Builder Studio
+                </div>
+            </div>
+
+            <!-- Active Website AI Chat & Settings -->
+            <div class="chat-container">
+                <div class="chat-bubble ai" id="chatHeading">
+                    💬 <strong>AI Web Co-Pilot</strong><br>
+                    Editing project: <span id="activeProjectLabel" style="color:#38bdf8; font-weight:700;">My First Site</span>
+                </div>
+
+                <div class="form-group">
+                    <label>Website Name</label>
+                    <input type="text" id="siteName" value="My First Site" placeholder="e.g. Agency, Portfolio, Store">
+                </div>
+
+                <div class="form-group">
+                    <label>Custom Free Domain</label>
+                    <div class="domain-input-group">
+                        <input type="text" id="domainPrefix" value="myfirstsite">
+                        <select id="domainExt" onchange="checkDomain()">
+                            <option value=".com">.com</option>
+                            <option value=".ml">.ml (Free)</option>
+                            <option value=".blog">.blog</option>
+                            <option value=".site">.site</option>
+                            <option value=".app">.app</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="domain-status available" id="domainStatusPill">
+                    <span id="domainText">myfirstsite.com</span>
+                    <span id="domainTag">AVAILABLE</span>
+                </div>
+
+                <div class="form-group">
+                    <label>AI Prompt / Instructions</label>
+
+                    <!-- Prompt box with "+" attach button bottom-left corner -->
+                    <div class="prompt-box-wrapper">
+                        <textarea id="aiPrompt" rows="5" placeholder="Describe what you want to build or edit...">Create a modern tech company website with a clean hero section and product features list.</textarea>
+
+                        <div class="prompt-toolbar">
+                            <button type="button" class="btn-attach" id="attachBtn" title="Attach file or photo" onclick="toggleAttachMenu(event)">+</button>
+
+                            <div class="attach-menu" id="attachMenu">
+                                <button type="button" onclick="triggerUpload('file')">📄 Upload File</button>
+                                <button type="button" onclick="triggerUpload('photo')">🖼️ Upload Photo</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hidden inputs: one general file picker, one photo-only (opens camera on mobile) -->
+                    <input type="file" id="fileInput" style="display:none;" multiple
+                        accept=".pdf,.doc,.docx,.txt,.md,.csv,.xls,.xlsx,.zip,image/*">
+                    <input type="file" id="photoInput" style="display:none;" multiple accept="image/*" capture="environment">
+
+                    <!-- Attached files/photos render here as chips -->
+                    <div class="attachments-row" id="attachmentsRow"></div>
+                </div>
+
+                <button class="btn-generate" onclick="generateOrUpdateWebsite()">
+                    ✨ Build / Update Website
+                </button>
+            </div>
+        </div>
+
+        <!-- Right View: Websites Dashboard -->
+        <div class="dashboard-view">
+            <div class="dashboard-header">
+                <div>
+                    <h2>My Websites Dashboard</h2>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 4px;">
+                        Click any website card below to open its AI chat and edit domain settings on the left.
+                    </p>
+                </div>
+                <div class="user-profile-badge" id="userBadge" onclick="signOut()" title="Click to sign out" style="cursor:pointer;">
+                    <div class="user-avatar" id="userAvatar">G</div>
+                    <span id="userName" style="font-size:0.85rem; font-weight:600;">Guest User</span>
+                </div>
+            </div>
+
+            <!-- Grid of User Websites -->
+            <div class="sites-grid" id="sitesGrid">
+                <!-- Cards render here dynamically -->
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="spinner"></div>
+            <div style="font-weight: 700; color: #fff;" id="loadingText">AI is building your website...</div>
+        </div>
+
+    </div>
+
+    <script>
+        // Database of user websites
+        let websites = [
+            {
+                id: 1,
+                name: "My First Site",
+                prefix: "myfirstsite",
+                ext: ".com",
+                prompt: "Create a modern tech company website with a clean hero section and product features list.",
+                status: "Live"
+            },
+            {
+                id: 2,
+                name: "Tech Blog",
+                prefix: "techblog",
+                ext: ".blog",
+                prompt: "A dark-themed blogging site featuring tutorials on AI, software architecture, and coding.",
+                status: "Live"
+            }
+        ];
+
+        let activeSiteId = 1;
+        const takenDomains = ["google.com", "apple.com", "facebook.com"];
+
+        const siteNameInput = document.getElementById('siteName');
+        const domainPrefixInput = document.getElementById('domainPrefix');
+        const domainExtSelect = document.getElementById('domainExt');
+        const domainStatusPill = document.getElementById('domainStatusPill');
+        const domainText = document.getElementById('domainText');
+        const domainTag = document.getElementById('domainTag');
+        const aiPromptInput = document.getElementById('aiPrompt');
+        const activeProjectLabel = document.getElementById('activeProjectLabel');
+        const sitesGrid = document.getElementById('sitesGrid');
+        const authModal = document.getElementById('authModal');
+
+        let currentUser = null;
+
+        // ------------------------------------------------------------------
+        // NOTE ON SECURITY: This demo stores a lightweight local record of
+        // each Gmail address that's "signed in" (just the address itself)
+        // in the browser's localStorage, keyed by email, so the dashboard
+        // can remember who's signed in across reloads. This is NOT real
+        // authentication:
+        //   - Nobody's ownership of the address is ever verified — typing
+        //     in any @gmail.com address logs you in as that "user".
+        //   - localStorage is readable by anyone with access to the
+        //     browser/device. There's no encryption at rest.
+        //   - Accounts don't sync across browsers/devices.
+        // For a real product, replace this with actual verification (a
+        // magic link emailed to the address, real Google OAuth, or a
+        // password) plus a proper backend session.
+        // ------------------------------------------------------------------
+
+        const ACCOUNTS_KEY = 'ai_builder_accounts';
+        const SESSION_KEY = 'ai_builder_session';
+
+        // ------------------------------------------------------------------
+        // GMAIL LOGIN
+        // ------------------------------------------------------------------
+        // This is intentionally simple: the person types a Gmail address,
+        // we validate it looks like one, and treat that address as their
+        // identity. There's no password and no verification that they
+        // actually own the address — this is NOT real authentication, it's
+        // a lightweight "who are you" prompt for a prototype. A real
+        // product would still need an actual verification step (e.g. a
+        // magic link emailed to that address, or real Google OAuth)
+        // before trusting it.
+        // ------------------------------------------------------------------
+
+        function isGmailAddress(value) {
+            return /^[^\s@]+@gmail\.com$/i.test(value.trim());
+        }
+
+        function showAuthError(message) {
+            const el = document.getElementById('authError');
+            el.innerText = message;
+            el.style.display = 'block';
+        }
+
+        function handleAuthSubmit(event) {
+            event.preventDefault();
+            document.getElementById('authError').style.display = 'none';
+
+            const email = document.getElementById('authEmail').value.trim().toLowerCase();
+
+            if (!isGmailAddress(email)) {
+                showAuthError('Please enter a valid @gmail.com address.');
+                return false;
+            }
+
+            const displayName = email.split('@')[0];
+
+            // Store/refresh a lightweight local record for this address.
+            const accounts = loadAccounts();
+            accounts[email] = {
+                username: displayName,
+                email: email
+            };
+            saveAccounts(accounts);
+
+            logInUser(displayName, { sessionKey: email });
+            return false;
+        }
+
+        function loadAccounts() {
+            try {
+                return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)) || {};
+            } catch {
+                return {};
+            }
+        }
+
+        function saveAccounts(accounts) {
+            localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+        }
+
+        // sessionKey is the lowercase email used as the lookup key in the
+        // accounts store.
+        function logInUser(displayName, options = {}) {
+            const sessionKey = (options.sessionKey || displayName).toLowerCase();
+
+            currentUser = { username: displayName, email: sessionKey };
+            localStorage.setItem(SESSION_KEY, JSON.stringify({ key: sessionKey }));
+
+            document.getElementById('userName').innerText = displayName;
+            const avatarEl = document.getElementById('userAvatar');
+            avatarEl.innerText = displayName.charAt(0).toUpperCase();
+            avatarEl.style.backgroundImage = '';
+
+            authModal.style.display = 'none';
+        }
+
+        function signOut() {
+            currentUser = null;
+            localStorage.removeItem(SESSION_KEY);
+            document.getElementById('userName').innerText = "Guest User";
+            const avatarEl = document.getElementById('userAvatar');
+            avatarEl.innerText = "G";
+            avatarEl.style.backgroundImage = '';
+
+            authModal.style.display = 'flex';
+        }
+
+        // Restore session on page load if one exists
+        function restoreSession() {
+            const raw = localStorage.getItem(SESSION_KEY);
+            if (raw) {
+                try {
+                    const { key } = JSON.parse(raw);
+                    const accounts = loadAccounts();
+                    const account = accounts[key];
+                    if (account) {
+                        logInUser(account.username, { sessionKey: key });
+                        return;
+                    }
+                } catch {
+                    // Fall through to showing the auth modal below.
+                }
+            }
+            authModal.style.display = 'flex';
+        }
+
+        // Escape user-provided text before inserting into innerHTML,
+        // so a site name/prompt containing HTML/script can't execute.
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str ?? '';
+            return div.innerHTML;
+        }
+
+        // Render Dashboard Cards
+        function renderDashboard() {
+            sitesGrid.innerHTML = "";
+
+            websites.forEach(site => {
+                const fullDomain = `${site.prefix}${site.ext}`;
+                const isActive = site.id === activeSiteId;
+
+                const card = document.createElement('div');
+                card.className = `site-card ${isActive ? 'active' : ''}`;
+                card.onclick = () => selectWebsite(site.id);
+
+                card.innerHTML = `
+                    <div class="site-preview-thumbnail">
+                        <h4>${escapeHtml(site.name)}</h4>
+                        <p>"${escapeHtml(site.prompt)}"</p>
+                    </div>
+                    <div class="site-card-body">
+                        <div class="site-domain-badge">
+                            🌐 ${escapeHtml(fullDomain)}
+                        </div>
+                        <div class="site-status-pill">${escapeHtml(site.status)}</div>
+                    </div>
+                `;
+
+                sitesGrid.appendChild(card);
+            });
+        }
+
+        // Select a website card to open its chat on the left
+        function selectWebsite(id) {
+            activeSiteId = id;
+            const site = websites.find(s => s.id === id);
+
+            if (site) {
+                siteNameInput.value = site.name;
+                domainPrefixInput.value = site.prefix;
+                domainExtSelect.value = site.ext;
+                aiPromptInput.value = site.prompt;
+                activeProjectLabel.innerText = site.name;
+
+                checkDomain();
+                renderDashboard();
+                clearAttachments();
+            }
+        }
+
+        // Top-Left "+" Button: Create new website
+        function createNewWebsite() {
+            const newId = Date.now();
+            const newSite = {
+                id: newId,
+                name: `New Site ${websites.length + 1}`,
+                prefix: `site${websites.length + 1}`,
+                ext: ".ml",
+                prompt: "A brand new landing page for my product.",
+                status: "Draft"
+            };
+
+            websites.push(newSite);
+            selectWebsite(newId);
+        }
+
+        // Domain Check Logic
+        function checkDomain() {
+            const prefix = domainPrefixInput.value.toLowerCase().replace(/[^a-z0-9-]/g, '') || 'site';
+            let ext = domainExtSelect.value;
+            let fullDomain = `${prefix}${ext}`;
+
+            if (takenDomains.includes(fullDomain)) {
+                domainStatusPill.className = "domain-status taken";
+                domainText.innerText = `${fullDomain} (TAKEN)`;
+                domainTag.innerText = "AUTO-SWITCHED .ML";
+                domainExtSelect.value = ".ml";
+                fullDomain = `${prefix}.ml`;
+                ext = ".ml";
+            } else {
+                domainStatusPill.className = "domain-status available";
+                domainText.innerText = fullDomain;
+                domainTag.innerText = ext === ".ml" ? "FREE" : "AVAILABLE";
+            }
+
+            // Keep the underlying site record in sync with whatever domain
+            // is actually being shown (including auto-switches), so the
+            // dashboard card doesn't go stale relative to the input fields.
+            const activeSite = websites.find(s => s.id === activeSiteId);
+            if (activeSite) {
+                activeSite.prefix = prefix;
+                activeSite.ext = ext;
+                renderDashboard();
+            }
+        }
+
+        // Input Listeners
+        siteNameInput.addEventListener('input', (e) => {
+            const activeSite = websites.find(s => s.id === activeSiteId);
+            if (activeSite) {
+                activeSite.name = e.target.value;
+                activeProjectLabel.innerText = e.target.value;
+                domainPrefixInput.value = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
+                checkDomain();
+                renderDashboard();
+            }
+        });
+
+        domainPrefixInput.addEventListener('input', checkDomain);
+
+        // ------------------------------------------------------------------
+        // ATTACHMENTS: "+" button in the bottom-left corner of the AI Prompt
+        // box lets the user choose "Upload File" or "Upload Photo". Chosen
+        // files are held in memory (not persisted) and shown as chips under
+        // the prompt box; each chip can be removed individually.
+        // ------------------------------------------------------------------
+
+        const attachBtn = document.getElementById('attachBtn');
+        const attachMenu = document.getElementById('attachMenu');
+        const fileInput = document.getElementById('fileInput');
+        const photoInput = document.getElementById('photoInput');
+        const attachmentsRow = document.getElementById('attachmentsRow');
+
+        let attachments = []; // { id, file, name, isImage, previewUrl }
+
+        function toggleAttachMenu(e) {
+            e.stopPropagation();
+            attachMenu.classList.toggle('open');
+        }
+
+        // Close the popover when clicking elsewhere
+        document.addEventListener('click', (e) => {
+            if (!attachMenu.contains(e.target) && e.target !== attachBtn) {
+                attachMenu.classList.remove('open');
+            }
+        });
+
+        function triggerUpload(kind) {
+            attachMenu.classList.remove('open');
+            if (kind === 'photo') {
+                photoInput.click();
+            } else {
+                fileInput.click();
+            }
+        }
+
+        function handleFilesChosen(fileList) {
+            Array.from(fileList).forEach(file => {
+                const isImage = file.type.startsWith('image/');
+                const item = {
+                    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                    file,
+                    name: file.name,
+                    isImage,
+                    previewUrl: isImage ? URL.createObjectURL(file) : null
+                };
+                attachments.push(item);
+            });
+            renderAttachments();
+        }
+
+        fileInput.addEventListener('change', (e) => {
+            handleFilesChosen(e.target.files);
+            fileInput.value = ''; // allow re-selecting the same file later
+        });
+
+        photoInput.addEventListener('change', (e) => {
+            handleFilesChosen(e.target.files);
+            photoInput.value = '';
+        });
+
+        function removeAttachment(id) {
+            const item = attachments.find(a => a.id === id);
+            if (item && item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+            attachments = attachments.filter(a => a.id !== id);
+            renderAttachments();
+        }
+
+        function clearAttachments() {
+            attachments.forEach(a => { if (a.previewUrl) URL.revokeObjectURL(a.previewUrl); });
+            attachments = [];
+            renderAttachments();
+        }
+
+        function renderAttachments() {
+            attachmentsRow.innerHTML = '';
+            attachments.forEach(item => {
+                const chip = document.createElement('div');
+                chip.className = 'attachment-chip';
+
+                const thumb = item.isImage
+                    ? `<img class="thumb" src="${item.previewUrl}" alt="">`
+                    : `<div class="file-icon">📄</div>`;
+
+                chip.innerHTML = `
+                    ${thumb}
+                    <span class="name" title="${item.name}">${item.name}</span>
+                    <button type="button" class="remove" title="Remove">✕</button>
+                `;
+
+                chip.querySelector('.remove').addEventListener('click', () => removeAttachment(item.id));
+                attachmentsRow.appendChild(chip);
+            });
+        }
+
+        // Generate / Update Trigger
+        function generateOrUpdateWebsite() {
+            const activeSite = websites.find(s => s.id === activeSiteId);
+            const overlay = document.getElementById('loadingOverlay');
+
+            if (!activeSite) return;
+
+            overlay.style.display = 'flex';
+
+            setTimeout(() => {
+                activeSite.prefix = domainPrefixInput.value;
+                activeSite.ext = domainExtSelect.value;
+                activeSite.prompt = aiPromptInput.value;
+                activeSite.status = "Live";
+
+                overlay.style.display = 'none';
+                renderDashboard();
+
+                const attachNote = attachments.length
+                    ? ` with ${attachments.length} attachment${attachments.length > 1 ? 's' : ''}`
+                    : '';
+                alert(`✅ Website "${activeSite.name}" updated on https://${activeSite.prefix}${activeSite.ext}${attachNote}`);
+            }, 1800);
+        }
+
+        // Initialize App
+        renderDashboard();
+        selectWebsite(1);
+        restoreSession();
+
+        /* ============================================================
+           ABOUT THIS LOGIN SYSTEM
+           ============================================================
+           Sign-in only asks for a Gmail address — no password, no real
+           Google OAuth. Whatever address is entered is stored as a local
+           record in localStorage under "ai_builder_accounts", keyed by
+           email, so the dashboard remembers who's "signed in" across
+           reloads.
+
+           This is fine for a demo/prototype but is NOT real
+           authentication:
+             - Ownership of the address is never verified. Anyone can type
+               in any @gmail.com address and be logged in as that user.
+             - localStorage lives entirely in the browser; anyone with
+               access to the device (or a bit of JS injected on the page)
+               can read it. There's no encryption at rest.
+             - Accounts don't sync across browsers/devices.
+
+           For a real product, add actual verification — a magic link
+           emailed to the address, real Google OAuth, or a password —
+           plus a proper backend-issued session token instead of trusting
+           anything stored in the browser.
+           ============================================================ */
+    </script>
+</body>
+</html>
